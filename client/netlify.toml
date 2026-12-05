@@ -1,0 +1,5 @@
+# GEMINI_MODEL holds a public model name (e.g. "gemini-…-flash-lite") that also appears
+# in the README and server code, so the secrets scanner flags it as a false positive.
+# GEMINI_API_KEY remains covered by secrets scanning.
+[build.environment]
+  SECRETS_SCAN_OMIT_KEYS = "GEMINI_MODEL"
