@@ -30,7 +30,47 @@ export const LESSON_DATA = {
     'Array indexing starts at zero.',
     'Assume distinct elements.',
   ],
+  referenceSolution: {
+    iterations: [
+      {
+        iteration: 1,
+        low: 0,
+        high: 8,
+        mid: 4,
+        arrMid: 23,
+        comparison: '23 < 31 (target is greater)',
+        action: 'Update low = mid + 1 = 5',
+      },
+      {
+        iteration: 2,
+        low: 5,
+        high: 8,
+        mid: 6,
+        arrMid: 38,
+        comparison: '38 > 31 (target is smaller)',
+        action: 'Update high = mid - 1 = 5',
+      },
+      {
+        iteration: 3,
+        low: 5,
+        high: 5,
+        mid: 5,
+        arrMid: 31,
+        comparison: '31 == 31 (target found)',
+        action: 'Return index 5',
+      },
+    ],
+    finalIndex: 5,
+    inspectedElements: 3,
+    midSequence: [4, 6, 5],
+  },
 };
+
+export const SUGGESTED_CHIPS = [
+  'Initially low = 0 and high = 8. Mid is floor((0 + 8) / 2) = 4...',
+  'Mid is 4 (arr[4] = 23), which is smaller than 31 so low becomes...',
+  'Initially low = 0 and high = 8. First mid = 4 (23 < 31, low = 5)...',
+];
 
 export const INITIAL_TUTOR_MESSAGE = {
   role: 'tutor',
@@ -38,7 +78,7 @@ export const INITIAL_TUTOR_MESSAGE = {
   hintType: 'none',
   source: 'system',
   content:
-    'Welcome! Before checking any solution, walk me through how Binary Search finds 31 in the sorted array [3, 8, 12, 17, 23, 31, 38, 42, 56]. Include your initial low and high values, each mid index and arr[mid], how low or high updates, the final index, and how many middle elements were inspected.',
+    "Let's work through the Binary Search practice problem: Array = [3, 8, 12, 17, 23, 31, 38, 42, 56] and Target = 31. Explain your trace covering initial low and high, every mid index and element, boundary updates, final index, and total inspected elements.",
 };
 
 export function createInitialSessionState() {

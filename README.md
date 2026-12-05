@@ -45,6 +45,27 @@ React + Vite Frontend  ──(Fetch /api)──▶  Express Backend  ──(Fetc
    npm run build
    ```
 
+## Deploying on Vercel (Two Separate Projects)
+
+Deploy `client/` and `server/` as two separate Vercel projects from this single GitHub repository:
+
+### 1. Backend Project (`server/`)
+- **Root Directory:** `server`
+- **Framework Preset:** `Express`
+- **Entrypoint:** `server/index.js` (exports the Express `app` as `default` for Vercel serverless functions)
+- **Environment Variables:**
+  - `GEMINI_API_KEY` — Your Google Gemini API key
+  - `GEMINI_MODEL` — `gemini-3.5-flash-lite` (optional; defaults to `gemini-3.5-flash-lite`)
+  - `FRONTEND_URL` — Your deployed frontend URL (e.g. `https://your-frontend.vercel.app`) for CORS
+
+### 2. Frontend Project (`client/`)
+- **Root Directory:** `client`
+- **Framework Preset:** `Vite`
+- **Build Command:** `npm run build`
+- **Output Directory:** `dist`
+- **Environment Variables:**
+  - `VITE_API_BASE_URL` — Your deployed backend URL (e.g. `https://your-backend.vercel.app`, no trailing slash)
+
 ## Competition Rules Enforced
 
 - **Turn limit:** Maximum 3 learner turns (every submission consumes a turn, including empty, off-topic, and prompt-injection attempts).

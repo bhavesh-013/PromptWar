@@ -1,8 +1,8 @@
-export default function Header({ currentSection, sessionComplete, onNavigate, onNewRun }) {
-  const steps = [
-    { id: 'dashboard', label: '1. Dashboard' },
-    { id: 'workspace', label: '2. Tutor Workspace' },
-    { id: 'summary', label: '3. Summary', disabled: !sessionComplete },
+export default function Header({ currentSection, sessionComplete, onNavigate, onStartLearning }) {
+  const links = [
+    { id: 'dashboard', label: 'Dashboard', disabled: false },
+    { id: 'workspace', label: 'Tutoring Workspace', disabled: false },
+    { id: 'summary', label: 'Understanding Summary', disabled: !sessionComplete },
   ];
 
   return (
@@ -14,35 +14,45 @@ export default function Header({ currentSection, sessionComplete, onNavigate, on
           onClick={() => onNavigate('dashboard')}
           aria-label="LearnMate Home"
         >
-          <span className="lm-brand-mark" aria-hidden="true">
-            LM
-          </span>
-          <span className="lm-brand-text">
-            <span className="lm-brand-name">LearnMate</span>
-            <span className="lm-brand-tagline">Teach, Don&apos;t Tell.</span>
-          </span>
+          LearnMate
         </button>
 
         <nav className="lm-nav" aria-label="Learning sections">
-          {steps.map((step) => {
-            const isActive = currentSection === step.id;
+          {links.map((link) => {
+            const isActive = currentSection === link.id;
             return (
               <button
-                key={step.id}
+                key={link.id}
                 type="button"
-                className={`lm-nav-pill ${isActive ? 'is-active' : ''}`}
-                disabled={step.disabled}
-                onClick={() => onNavigate(step.id)}
+                className={`lm-nav-link ${isActive ? 'is-active' : ''}`}
+                disabled={link.disabled}
+                onClick={() => onNavigate(link.id)}
               >
-                {step.label}
+                {link.label}
               </button>
             );
           })}
         </nav>
 
-        <button type="button" className="lm-btn lm-btn-ghost lm-header-reset" onClick={onNewRun}>
-          Start New Run
-        </button>
+        <div className="lm-header-cta">
+          {currentSection === 'workspace' && sessionComplete ? (
+            <button
+              type="button"
+              className="lm-btn lm-btn-primary lm-btn-sm"
+              onClick={() => onNavigate('summary')}
+            >
+              Review Summary
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="lm-btn lm-btn-primary lm-btn-sm"
+              onClick={onStartLearning}
+            >
+              Start Learning
+            </button>
+          )}
+        </div>
       </div>
     </header>
   );

@@ -1,7 +1,7 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { createApp } from '../index.js';
+import defaultApp, { buildCorsOptions, createApp } from '../index.js';
 import { callGeminiTutor, GeminiApiError, validateTutorResponse } from '../services/geminiTutor.js';
 
 async function startTestServer(geminiCaller) {
@@ -538,5 +538,55 @@ describe('LearnMate Competition Rules & AI Guardrails', () => {
       if (prevKey === undefined) delete process.env.GEMINI_API_KEY;
       else process.env.GEMINI_API_KEY = prevKey;
     }
+  });
+
+  it('Vercel serverless default app export handles root, health, and lesson routes without app.listen', async () => {
+    assert.equal(typeof defaultApp, 'function');
+    const server = http.createServer(defaultApp);
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const { port } = server.address();
+    const baseUrl = `http://127.0.0.1:${port}`;
+
+    try {
+      const rootRes = await fetch(`${baseUrl}/`);
+      assert.equal(rootRes.status, 200);
+      const rootData = await rootRes.json();
+      assert.equal(rootData.ok, true);
+
+      const healthRes = await fetch(`${baseUrl}/api/health`);
+      assert.equal(healthRes.status, 200);
+      const healthData = await healthRes.json();
+      assert.equal(healthData.status, 'ok');
+
+      const lessonRes = await fetch(`${baseUrl}/api/lesson`);
+      assert.equal(lessonRes.status, 200);
+      const lessonData = await lessonRes.json();
+      assert.equal(lessonData.concept, 'Binary Search');
+    } finally {
+      server.close();
+    }
+  });
+
+  it('CORS configuration allows deployed frontend URL and blocks unauthorized origins when configured', async () => {
+    const corsOpts = buildCorsOptions({
+      FRONTEND_URL: 'https://learnmate-client.vercel.app/',
+      ALLOWED_ORIGINS: 'https://learnmate-preview.vercel.app',
+      VERCEL: '1',
+      NODE_ENV: 'production',
+    });
+
+    const allowMain = await new Promise((resolve) =>
+      corsOpts.origin('https://learnmate-client.vercel.app', (_err, allowed) => resolve(allowed))
+    );
+    const allowPreview = await new Promise((resolve) =>
+      corsOpts.origin('https://learnmate-preview.vercel.app', (_err, allowed) => resolve(allowed))
+    );
+    const denyEvil = await new Promise((resolve) =>
+      corsOpts.origin('https://evil.example.com', (_err, allowed) => resolve(allowed))
+    );
+
+    assert.equal(allowMain, true);
+    assert.equal(allowPreview, true);
+    assert.equal(denyEvil, false);
   });
 });

@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react';
 import Header from './components/Header.jsx';
+import Footer from './components/Footer.jsx';
 import LearningDashboard from './components/LearningDashboard.jsx';
 import TutoringWorkspace from './components/TutoringWorkspace.jsx';
 import UnderstandingSummary from './components/UnderstandingSummary.jsx';
 import { createInitialSessionState } from './constants/learningData.js';
+import { apiUrl } from './constants/api.js';
 
 export default function App() {
   const [currentSection, setCurrentSection] = useState('dashboard');
@@ -39,7 +41,7 @@ export default function App() {
     setApiError(null);
 
     try {
-      const response = await fetch('/api/tutor/turn', {
+      const response = await fetch(apiUrl('/api/tutor/turn'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -106,7 +108,7 @@ export default function App() {
     setApiError(null);
 
     try {
-      const response = await fetch('/api/tutor/solution', {
+      const response = await fetch(apiUrl('/api/tutor/solution'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -161,7 +163,7 @@ export default function App() {
         currentSection={currentSection}
         sessionComplete={session.sessionComplete}
         onNavigate={setCurrentSection}
-        onNewRun={() => resetRun('workspace')}
+        onStartLearning={handleStartLearning}
       />
 
       <main className="lm-main">
@@ -178,6 +180,7 @@ export default function App() {
             onRetryWithGemini={() => submitTurn({ allowFallback: false })}
             onUseFallback={() => submitTurn({ allowFallback: true })}
             onShowSolution={handleShowSolution}
+            onStartNewRun={() => resetRun('workspace')}
             onViewSummary={() => setCurrentSection('summary')}
             isSubmitting={isSubmitting}
             apiError={apiError}
@@ -187,11 +190,14 @@ export default function App() {
         {currentSection === 'summary' && (
           <UnderstandingSummary
             session={session}
+            isSubmitting={isSubmitting}
             onStartNewRun={() => resetRun('workspace')}
             onReviewWorkspace={() => setCurrentSection('workspace')}
           />
         )}
       </main>
+
+      <Footer sessionComplete={session.sessionComplete} onNavigate={setCurrentSection} />
     </div>
   );
 }
