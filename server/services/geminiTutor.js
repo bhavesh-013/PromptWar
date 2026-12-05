@@ -112,7 +112,7 @@ export async function callGeminiTutor(
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     throw new GeminiApiError(
-      'GEMINI_API_KEY is not configured in the backend .env file.',
+      'GEMINI_API_KEY is not configured in the server environment.',
       {
         code: 'MISSING_API_KEY',
         status: 503,

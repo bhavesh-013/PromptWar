@@ -1,0 +1,7 @@
+[build]
+  command = "npm --workspace learnmate-client run build"
+  publish = "client/dist"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"

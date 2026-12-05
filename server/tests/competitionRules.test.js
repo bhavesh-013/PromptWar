@@ -3,6 +3,11 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import defaultApp, { buildCorsOptions, createApp } from '../index.js';
 import { callGeminiTutor, GeminiApiError, validateTutorResponse } from '../services/geminiTutor.js';
+import netlifyTutorTurn, { config as tutorTurnConfig } from '../../netlify/functions/tutor-turn.mjs';
+import netlifyTutorSolution, {
+  config as tutorSolutionConfig,
+} from '../../netlify/functions/tutor-solution.mjs';
+import netlifyHealth, { config as healthConfig } from '../../netlify/functions/health.mjs';
 
 async function startTestServer(geminiCaller) {
   const app = createApp({ geminiCaller });
@@ -588,5 +593,84 @@ describe('LearnMate Competition Rules & AI Guardrails', () => {
     assert.equal(allowMain, true);
     assert.equal(allowPreview, true);
     assert.equal(denyEvil, false);
+  });
+
+  it('Netlify Functions serve exact /api/tutor/turn, /api/tutor/solution, and /api/health paths and handle methods/errors', async () => {
+    assert.equal(tutorTurnConfig.path, '/api/tutor/turn');
+    assert.equal(tutorSolutionConfig.path, '/api/tutor/solution');
+    assert.equal(healthConfig.path, '/api/health');
+
+    // Invalid method -> 405
+    const getRes = await netlifyTutorTurn(new Request('https://learn-mate-tutor.netlify.app/api/tutor/turn', { method: 'GET' }));
+    assert.equal(getRes.status, 405);
+    const getBody = await getRes.json();
+    assert.equal(getBody.code, 'METHOD_NOT_ALLOWED');
+
+    // Malformed JSON -> 400
+    const badJsonRes = await netlifyTutorTurn(
+      new Request('https://learn-mate-tutor.netlify.app/api/tutor/turn', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{bad json',
+      })
+    );
+    assert.equal(badJsonRes.status, 400);
+    const badJsonBody = await badJsonRes.json();
+    assert.equal(badJsonBody.code, 'INVALID_REQUEST_JSON');
+
+    // Missing GEMINI_API_KEY -> 503
+    const prevKey = process.env.GEMINI_API_KEY;
+    try {
+      delete process.env.GEMINI_API_KEY;
+      const noKeyRes = await netlifyTutorTurn(
+        new Request('https://learn-mate-tutor.netlify.app/api/tutor/turn', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: 'low=0, high=8', sessionState: initialSession() }),
+        })
+      );
+      assert.equal(noKeyRes.status, 503);
+      const noKeyBody = await noKeyRes.json();
+      assert.equal(noKeyBody.code, 'MISSING_API_KEY');
+    } finally {
+      if (prevKey === undefined) delete process.env.GEMINI_API_KEY;
+      else process.env.GEMINI_API_KEY = prevKey;
+    }
+
+    // Valid fallback POST + Show Solution POST + Health GET
+    const fbRes = await netlifyTutorTurn(
+      new Request('https://learn-mate-tutor.netlify.app/api/tutor/turn', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message:
+            'low=0, high=8. Iter 1 mid=4 arr[4]=23 so low=5. Iter 2 mid=6 arr[6]=38 so high=5. Iter 3 mid=5 arr[5]=31. Final index 5, 3 middle elements inspected.',
+          sessionState: initialSession(),
+          allowFallback: true,
+        }),
+      })
+    );
+    assert.equal(fbRes.status, 200);
+    const fbBody = await fbRes.json();
+    assert.equal(fbBody.ok, true);
+    assert.equal(fbBody.understandingLabel, 'Demonstrated Understanding');
+
+    const solRes = await netlifyTutorSolution(
+      new Request('https://learn-mate-tutor.netlify.app/api/tutor/solution', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionState: initialSession() }),
+      })
+    );
+    assert.equal(solRes.status, 200);
+    const solBody = await solRes.json();
+    assert.equal(solBody.referenceSolution.finalIndex, 5);
+
+    const healthRes = await netlifyHealth(
+      new Request('https://learn-mate-tutor.netlify.app/api/health', { method: 'GET' })
+    );
+    assert.equal(healthRes.status, 200);
+    const healthBody = await healthRes.json();
+    assert.equal(healthBody.status, 'ok');
   });
 });
